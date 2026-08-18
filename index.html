@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Cipher Challenge</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+
+    .container {
+      width: min(1000px, 94%);
+      margin: 40px auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    label {
+      display: block;
+      margin: 15px 0 8px;
+      font-weight: bold;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 18px;
+      margin-top: 15px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .primary {
+      background: #0284c7;
+      color: white;
+    }
+
+    .secondary {
+      background: #475569;
+      color: white;
+    }
+
+    .danger {
+      background: #dc2626;
+      color: white;
+    }
+
+    button:hover {
+      opacity: .88;
+    }
+
+    .message {
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 18px;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    .timestamp {
+      color: #64748b;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .ciphertext {
+      word-break: break-all;
+      background: #020617;
+      padding: 12px;
+      border-radius: 7px;
+      font-family: monospace;
+      color: #67e8f9;
+    }
+
+    .cipher-name {
+      display: inline-block;
+      background: #164e63;
+      color: #67e8f9;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .result {
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .success {
+      background: #064e3b;
+      color: #a7f3d0;
+    }
+
+    .error {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+
+    .notice {
+      background: #422006;
+      color: #fde68a;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .loading {
+      color: #94a3b8;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .small {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 7px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>🔐 Cipher Challenge</h1>
+    <div class="subtitle">
+      Publish an encrypted message and challenge other users to decrypt it.
+    </div>
+  </header>
+
+  <div class="notice">
+    <strong>Cipher:</strong> AES-256-GCM<br>
+    Enter a message and secret key. The browser encrypts the message before
+    publishing it to the public feed.
+  </div>
+
+  <!-- CREATE MESSAGE -->
+  <div class="card">
+
+    <h2>Create a Message</h2>
+
+    <label for="plaintext">Your Message</label>
+
+    <textarea
+      id="plaintext"
+      placeholder="Enter the secret message you want to publish..."
+    ></textarea>
+
+    <label for="secretKey">Secret Key</label>
+
+    <input
+      type="password"
+      id="secretKey"
+      placeholder="Enter a secret key"
+    >
+
+    <div class="small">
+      Other users will need this key to decrypt your message.
+    </div>
+
+    <button class="primary" onclick="encryptAndPublish()">
+      🔒 Encrypt & Publish
+    </button>
+
+    <div id="publishResult" class="result"></div>
+
+  </div>
+
+
+  <!-- DECRYPT -->
+  <div class="card">
+
+    <h2>Decrypt a Message</h2>
+
+    <label for="decryptCiphertext">
+      Ciphertext
+    </label>
+
+    <textarea
+      id="decryptCiphertext"
+      placeholder="Paste ciphertext here..."
+    ></textarea>
+
+    <label for="decryptIv">
+      IV / Nonce
+    </label>
+
+    <input
+      type="text"
+      id="decryptIv"
+      placeholder="Paste IV here..."
+    >
+
+    <label for="decryptKey">
+      Secret Key
+    </label>
+
+    <input
+      type="password"
+      id="decryptKey"
+      placeholder="Enter the secret key"
+    >
+
+    <button class="secondary" onclick="decryptMessage()">
+      🔓 Decrypt
+    </button>
+
+    <div id="decryptResult" class="result"></div>
+
+  </div>
+
+
+  <!-- PUBLIC FEED -->
+  <div class="card">
+
+    <h2>🌐 Public Feed</h2>
+
+    <p class="small">
+      Try to decrypt the messages below using the correct secret key.
+    </p>
+
+    <div id="feed">
+      <div class="loading">
+        Loading messages...
+      </div>
+    </div>
+
+    <button class="secondary" onclick="loadFeed()">
+      🔄 Refresh Feed
+    </button>
+
+  </div>
+
+</div>
+
+
+<script>
+
+/*
+ * ============================================================
+ * AES-256-GCM ENCRYPTION
+ * ============================================================
+ *
+ * The Web Crypto API performs the actual encryption locally
+ * inside the user's browser.
+ */
+
+
+/**
+ * Convert Uint8Array to Base64.
+ */
+function bytesToBase64(bytes) {
+  let binary = '';
+
+  bytes.forEach(function(byte) {
+    binary += String.fromCharCode(byte);
+  });
+
+  return btoa(binary);
+}
+
+
+/**
+ * Convert Base64 to Uint8Array.
+ */
+function base64ToBytes(base64) {
+  const binary = atob(base64);
+
+  const bytes = new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return bytes;
+}
+
+
+/**
+ * Derive an AES-256 key from the user's secret key.
+ *
+ * PBKDF2 is used so that the human-entered key becomes
+ * a 256-bit AES key.
+ */
+async function deriveKey(password, salt) {
+
+  const encoder = new TextEncoder();
+
+  const passwordBytes = encoder.encode(password);
+
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    passwordBytes,
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+
+  return crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: salt,
+      iterations: 150000,
+      hash: 'SHA-256'
+    },
+    baseKey,
+    {
+      name: 'AES-GCM',
+      length: 256
+    },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+
+/**
+ * Encrypt a message.
+ */
+async function encryptMessage(plaintext, password) {
+
+  const encoder = new TextEncoder();
+
+  /*
+   * AES-GCM commonly uses a 96-bit / 12-byte nonce.
+   */
+  const iv = crypto.getRandomValues(
+    new Uint8Array(12)
+  );
+
+  /*
+   * Random salt for PBKDF2.
+   */
+  const salt = crypto.getRandomValues(
+    new Uint8Array(16)
+  );
+
+  const key = await deriveKey(password, salt);
+
+  const encrypted = await crypto.subtle.encrypt(
+    {
+      name: 'AES-GCM',
+      iv: iv
+    },
+    key,
+    encoder.encode(plaintext)
+  );
+
+  return {
+    ciphertext: bytesToBase64(
+      new Uint8Array(encrypted)
+    ),
+
+    iv: bytesToBase64(iv),
+
+    salt: bytesToBase64(salt)
+  };
+}
+
+
+/**
+ * Encrypt and publish a message.
+ */
+async function encryptAndPublish() {
+
+  const plaintext =
+    document.getElementById('plaintext').value;
+
+  const password =
+    document.getElementById('secretKey').value;
+
+  const result =
+    document.getElementById('publishResult');
+
+  result.style.display = 'block';
+  result.className = 'result';
+
+  if (!plaintext.trim()) {
+    result.classList.add('error');
+    result.textContent =
+      'Please enter a message.';
+    return;
+  }
+
+  if (!password) {
+    result.classList.add('error');
+    result.textContent =
+      'Please enter a secret key.';
+    return;
+  }
+
+  try {
+
+    result.textContent =
+      'Encrypting...';
+
+    const encrypted =
+      await encryptMessage(
+        plaintext,
+        password
+      );
+
+    /*
+     * The salt is appended to the IV value so that
+     * everything needed for decryption is available
+     * from the public feed.
+     *
+     * Format:
+     *
+     * salt.iv
+     */
+    const publicIv =
+      encrypted.salt + '.' + encrypted.iv;
+
+    /*
+     * Save to Google Sheets.
+     *
+     * NOTE:
+     * You specifically requested that plaintext and key
+     * also be stored in the spreadsheet.
+     */
+    google.script.run
+      .withSuccessHandler(function(response) {
+
+        result.className =
+          'result success';
+
+        result.textContent =
+          'Message encrypted and published successfully.';
+
+        document.getElementById('plaintext').value = '';
+        document.getElementById('secretKey').value = '';
+
+        loadFeed();
+
+      })
+      .withFailureHandler(function(error) {
+
+        result.className =
+          'result error';
+
+        result.textContent =
+          'Error: ' + error.message;
+
+      })
+      .saveMessage({
+
+        ciphertext: encrypted.ciphertext,
+
+        plaintext: plaintext,
+
+        key: password,
+
+        iv: publicIv
+
+      });
+
+  } catch (error) {
+
+    result.className =
+      'result error';
+
+    result.textContent =
+      'Encryption failed: ' + error.message;
+  }
+}
+
+
+/**
+ * Decrypt a message.
+ */
+async function decryptMessage() {
+
+  const ciphertext =
+    document.getElementById(
+      'decryptCiphertext'
+    ).value.trim();
+
+  const publicIv =
+    document.getElementById(
+      'decryptIv'
+    ).value.trim();
+
+  const password =
+    document.getElementById(
+      'decryptKey'
+    ).value;
+
+  const result =
+    document.getElementById(
+      'decryptResult'
+    );
+
+  result.style.display = 'block';
+  result.className = 'result';
+
+  if (!ciphertext ||
+      !publicIv ||
+      !password) {
+
+    result.classList.add('error');
+
+    result.textContent =
+      'Please provide ciphertext, IV, and secret key.';
+
+    return;
+  }
+
+  try {
+
+    /*
+     * Separate:
+     *
+     * salt.iv
+     */
+    const parts = publicIv.split('.');
+
+    if (parts.length !== 2) {
+      throw new Error('Invalid IV format.');
+    }
+
+    const salt =
+      base64ToBytes(parts[0]);
+
+    const iv =
+      base64ToBytes(parts[1]);
+
+    const key =
+      await deriveKey(
+        password,
+        salt
+      );
+
+    const decrypted =
+      await crypto.subtle.decrypt(
+        {
+          name: 'AES-GCM',
+          iv: iv
+        },
+        key,
+        base64ToBytes(ciphertext)
+      );
+
+    const decoder =
+      new TextDecoder();
+
+    const plaintext =
+      decoder.decode(decrypted);
+
+    result.className =
+      'result success';
+
+    result.innerHTML =
+      '<strong>Successfully decrypted:</strong><br><br>' +
+      escapeHtml(plaintext);
+
+  } catch (error) {
+
+    result.className =
+      'result error';
+
+    result.textContent =
+      '❌ Decryption failed. The key may be incorrect or the ciphertext may be invalid.';
+  }
+}
+
+
+/**
+ * Prevent decrypted text from being interpreted as HTML.
+ */
+function escapeHtml(text) {
+
+  const div =
+    document.createElement('div');
+
+  div.textContent = text;
+
+  return div.innerHTML;
+}
+
+
+/**
+ * Load the public feed.
+ */
+function loadFeed() {
+
+  const feed =
+    document.getElementById('feed');
+
+  feed.innerHTML =
+    '<div class="loading">Loading messages...</div>';
+
+  google.script.run
+    .withSuccessHandler(function(messages) {
+
+      if (!messages ||
+          messages.length === 0) {
+
+        feed.innerHTML =
+          '<div class="loading">' +
+          'No messages yet. Be the first!' +
+          '</div>';
+
+        return;
+      }
+
+      feed.innerHTML = '';
+
+      messages.forEach(function(message) {
+
+        const div =
+          document.createElement('div');
+
+        div.className = 'message';
+
+        const timestamp =
+          new Date(
+            message.timestamp
+          ).toLocaleString();
+
+        div.innerHTML = `
+
+          <div class="timestamp">
+            ${escapeHtml(timestamp)}
+          </div>
+
+          <div class="cipher-name">
+            ${escapeHtml(message.cipher)}
+          </div>
+
+          <div class="ciphertext">
+            ${escapeHtml(message.ciphertext)}
+          </div>
+
+          <button
+            class="secondary"
+            onclick="useMessage(
+              '${escapeJs(message.ciphertext)}',
+              '${escapeJs(message.iv)}'
+            )">
+            Try to Decrypt
+          </button>
+
+        `;
+
+        feed.appendChild(div);
+
+      });
+
+    })
+    .withFailureHandler(function(error) {
+
+      feed.innerHTML =
+        '<div class="result error" style="display:block">' +
+        'Unable to load feed: ' +
+        escapeHtml(error.message) +
+        '</div>';
+
+    })
+    .getMessages();
+}
+
+
+/**
+ * Put a public message into the decrypt form.
+ */
+function useMessage(ciphertext, iv) {
+
+  document.getElementById(
+    'decryptCiphertext'
+  ).value = ciphertext;
+
+  document.getElementById(
+    'decryptIv'
+  ).value = iv;
+
+  window.scrollTo({
+    top: document.getElementById(
+      'decryptCiphertext'
+    ).getBoundingClientRect().top +
+    window.scrollY - 30,
+
+    behavior: 'smooth'
+  });
+}
+
+
+/**
+ * Escape text for use inside JavaScript strings.
+ */
+function escapeJs(text) {
+
+  return String(text)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r');
+}
+
+
+/*
+ * Load the public feed when the page opens.
+ */
+window.addEventListener(
+  'load',
+  loadFeed
+);
+
+</script>
+
+</body>
+</html>
